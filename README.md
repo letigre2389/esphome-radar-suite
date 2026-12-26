@@ -297,7 +297,7 @@ substitutions:
   radar_baud_rate: "115200"   # "256000" for LD2420 firmware older than v1.5.3
 
 packages:
-  radar_suite: github://bb12ett/esphome-radar-suite/esphome/ld2420_full.yaml@main
+  radar_suite: github://letigre2389/esphome-radar-suite/esphome/ld2420_full.yaml@main
 ```
 
 What's different on an LD2420:

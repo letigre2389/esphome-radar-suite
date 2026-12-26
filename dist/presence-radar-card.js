@@ -8,6 +8,8 @@
  */
 
 const CARD_VERSION = "1.9.0";
+// GitHub repo ("owner/name") the setup wizard points ESPHome packages at
+const PACKAGE_REPO = "letigre2389/esphome-radar-suite";
 window.customCards = window.customCards || [];
 
 const cardRegistrations = [
@@ -1745,7 +1747,7 @@ substitutions:
   radar_baud_rate: "115200"  # "256000" for LD2420 firmware older than v1.5.3` : ""}
 
 packages:
-  radar_suite: github://bb12ett/esphome-radar-suite/esphome/${info.pkg}@main
+  radar_suite: github://${PACKAGE_REPO}/esphome/${info.pkg}@main
 `;
   }
 
