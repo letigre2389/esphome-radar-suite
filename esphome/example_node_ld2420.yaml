@@ -1,0 +1,25 @@
+# ====================================================================
+# Example LD2420 Node Configuration (e.g. mud-room-presence-detector.yaml)
+# Uses the remote GitHub package (auto-updating)
+#
+# The LD2420 is a single-target, distance-only radar. The cards show the
+# target on the sensor's centreline at its measured distance, and zones act
+# as distance bands. See the README section "Using an LD2420".
+# ====================================================================
+
+substitutions:
+  node_name: "mud-room-presence-detector"
+  friendly_name: "Mud Room Presence Detector"
+  board: "esp32dev"           # ESP32 DevKit V1
+  tx_pin: "GPIO17"            # UART2 TX -> LD2420 RX
+  rx_pin: "GPIO16"            # UART2 RX -> LD2420 TX (OT1 on fw >= v1.5.3)
+  wifi_output_power: "20dB"
+  radar_baud_rate: "115200"   # use "256000" for LD2420 firmware older than v1.5.3
+
+packages:
+  radar_suite: github://bb12ett/esphome-radar-suite/esphome/ld2420_full.yaml@main
+
+# Optional: keep an existing device's API encryption key
+# api:
+#   encryption:
+#     key: !secret api_key

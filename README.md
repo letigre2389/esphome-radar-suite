@@ -282,7 +282,29 @@ packages:
   radar_base: !include ld2450_full.yaml
 ```
 
-### 3. Minimal Configuration (`ld2450_minimal.yaml`)
+### 3. Using an LD2420 (`ld2420_full.yaml`)
+The HLK-LD2420 is a cheaper **single-target, distance-only** radar. It reports presence and how far away the target is, but no X/Y position. `ld2420_full.yaml` turns that distance into an LD2450-style **Target 1** on the sensor's centreline, so both cards, the room boundary, walk-in zone calibration and Stationary Presence Memory work without changes.
+
+```yaml
+substitutions:
+  node_name: "mud-room-presence"
+  friendly_name: "Mud Room Presence"
+  board: "esp32dev"
+  tx_pin: "GPIO17"            # ESP32 TX -> LD2420 RX
+  rx_pin: "GPIO16"            # ESP32 RX -> LD2420 TX (OT1 on fw >= v1.5.3, OT2 on older)
+  wifi_output_power: "20dB"
+  radar_baud_rate: "115200"   # "256000" for LD2420 firmware older than v1.5.3
+
+packages:
+  radar_suite: github://bb12ett/esphome-radar-suite/esphome/ld2420_full.yaml@main
+```
+
+What's different on an LD2420:
+* **One target, on a line.** The dot moves only toward or away from the sensor, and the side-to-side (X) position is always the centreline. **Zones behave as distance bands**: draw them across the sensor's centreline, so their depth (Y1 to Y2) is what matters.
+* **Speed, Moving Target and Still Target are estimated** from changes in distance. The module does not report them.
+* **Hardware tuning** uses the LD2420's own controls: Minimum/Maximum Detection Gate (70 cm per gate), per-gate thresholds, Radar Operating Mode, then **Apply Radar Config**. The card's *Multi-Target Tracking* toggle does nothing on this sensor.
+
+### 4. Minimal Configuration (`ld2450_minimal.yaml`)
 For users who want basic tracking using the standard ESPHome component without custom C++ features.
 - [View `esphome/ld2450_minimal.yaml`](esphome/ld2450_minimal.yaml)
 
