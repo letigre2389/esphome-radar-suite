@@ -81,10 +81,11 @@ If no radar sensors are detected yet, both cards automatically display an empty 
 </p>
 
 1. Click **`⚡ Quick Setup Guide & YAML Generator`** on either card (or select **`➕ Add New Sensor...`** from the device dropdown at any time).
-2. Fill out the 3 fields in the wizard dialog:
+2. Fill out the fields in the wizard dialog:
    * **Sensor Friendly Name**: e.g., `Living Room Presence` (the wizard automatically creates `node_name: living-room-presence`).
+   * **Radar Model**: `HLK-LD2450` (multi-target X/Y) or `HLK-LD2420` (single-target, distance only; see [Using an LD2420](#3-using-an-ld2420-ld2420_fullyaml)).
    * **Board Model**: Select your ESP32 board (`ESP32-C3 SuperMini`, `Standard ESP32 (esp32dev)`, or `D1 Mini ESP32`).
-   * **UART Pins**: Specify your TX and RX GPIO pins connected to the LD2450 (e.g., `GPIO21` TX and `GPIO20` RX).
+   * **UART Pins**: Specify your TX and RX GPIO pins connected to the radar (e.g., `GPIO21` TX and `GPIO20` RX).
 3. Click **`📋 Copy YAML`**. The wizard automatically generates the complete 10-line auto-updating package configuration:
    ```yaml
    substitutions:

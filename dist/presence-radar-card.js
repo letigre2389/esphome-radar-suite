@@ -13,13 +13,13 @@ window.customCards = window.customCards || [];
 const cardRegistrations = [
   {
     type: "radar-map-card",
-    name: "Radar Map Card (LD2450)",
+    name: "Radar Map Card (LD2450 / LD2420)",
     description: "Visual mmWave radar presence map with room boundaries, custom sensor placement, multi-target tracking, and detection zones.",
     preview: true
   },
   {
     type: "radar-calibration-card",
-    name: "Presence Onboarding & Calibration Card (LD2450)",
+    name: "Presence Onboarding & Calibration Card (LD2450 / LD2420)",
     description: "All-in-one onboarding console to configure placement, room boundaries, detection zones, and timeouts for any presence sensor.",
     preview: true
   },
@@ -1713,7 +1713,15 @@ class RadarSetupWizard {
     return { tx: "GPIO17", rx: "GPIO16", wifiPower: "20dB" };
   }
 
-  static generateYaml(friendlyName, board, txPin, rxPin) {
+  static getModelInfo(model) {
+    if (model === "ld2420") {
+      return { label: "LD2420", pkg: "ld2420_full.yaml" };
+    }
+    return { label: "LD2450", pkg: "ld2450_full.yaml" };
+  }
+
+  static generateYaml(friendlyName, board, txPin, rxPin, model = "ld2450") {
+    const info = this.getModelInfo(model);
     const fName = (friendlyName || "Living Room Presence").trim();
     const nodeName = this.toKebab(fName);
     const b = (board || "esp32-c3-devkitm-1").trim();
@@ -1722,20 +1730,22 @@ class RadarSetupWizard {
     const rx = (rxPin || defaults.rx).trim();
 
     return `# ====================================================================
-# ESPHome Configuration for ${fName}
+# ESPHome Configuration for ${fName} (HLK-${info.label})
 # 1-Minute Setup using Remote GitHub Package (Auto-updating)
-# ====================================================================
+# ====================================================================${model === "ld2420" ? `
+# LD2420: single-target, distance-only radar. Zones act as distance bands.` : ""}
 
 substitutions:
   node_name: "${nodeName}"
   friendly_name: "${fName}"
   board: "${b}"
-  tx_pin: "${tx}"      # Connect to LD2450 RX
-  rx_pin: "${rx}"      # Connect to LD2450 TX
-  wifi_output_power: "${defaults.wifiPower}"
+  tx_pin: "${tx}"      # Connect to ${info.label} RX
+  rx_pin: "${rx}"      # Connect to ${info.label} TX${model === "ld2420" ? " (OT1 on fw >= v1.5.3, OT2 on older)" : ""}
+  wifi_output_power: "${defaults.wifiPower}"${model === "ld2420" ? `
+  radar_baud_rate: "115200"  # "256000" for LD2420 firmware older than v1.5.3` : ""}
 
 packages:
-  radar_suite: github://bb12ett/esphome-radar-suite/esphome/ld2450_full.yaml@main
+  radar_suite: github://bb12ett/esphome-radar-suite/esphome/${info.pkg}@main
 `;
   }
 
@@ -1767,6 +1777,13 @@ packages:
               <input type="text" id="${idPrefix}InpName" class="form-input" value="Living Room Presence" placeholder="e.g. Living Room Presence" style="width:100%; box-sizing:border-box;" />
             </div>
             <div>
+              <label style="display:block; font-size:0.75rem; font-weight:600; color:var(--text-muted); margin-bottom:4px;">Radar Model</label>
+              <select id="${idPrefix}SelModel" class="form-select" style="width:100%; box-sizing:border-box; color-scheme:dark; background:#1e293b; color:#f8fafc; border:1px solid rgba(255,255,255,0.15); border-radius:8px; padding:8px 12px; outline:none;">
+                <option value="ld2450" style="background:#1e293b; color:#f8fafc;" selected>HLK-LD2450 (multi-target X/Y)</option>
+                <option value="ld2420" style="background:#1e293b; color:#f8fafc;">HLK-LD2420 (single-target, distance only)</option>
+              </select>
+            </div>
+            <div>
               <label style="display:block; font-size:0.75rem; font-weight:600; color:var(--text-muted); margin-bottom:4px;">Board Model</label>
               <select id="${idPrefix}SelBoard" class="form-select" style="width:100%; box-sizing:border-box; color-scheme:dark; background:#1e293b; color:#f8fafc; border:1px solid rgba(255,255,255,0.15); border-radius:8px; padding:8px 12px; outline:none;">
                 <option value="esp32-c3-devkitm-1" style="background:#1e293b; color:#f8fafc;" selected>ESP32-C3 SuperMini (Recommended)</option>
@@ -1775,12 +1792,15 @@ packages:
                 <option value="esp32-s3-devkitc-1" style="background:#1e293b; color:#f8fafc;">ESP32-S3 (esp32-s3-devkitc-1)</option>
               </select>
             </div>
-            <div>
-              <label style="display:block; font-size:0.75rem; font-weight:600; color:var(--text-muted); margin-bottom:4px;">LD2450 UART Pins (TX / RX)</label>
+            <div style="grid-column: 1 / -1;">
+              <label id="${idPrefix}LblPins" style="display:block; font-size:0.75rem; font-weight:600; color:var(--text-muted); margin-bottom:4px;">LD2450 UART Pins (TX / RX)</label>
               <div style="display:flex; gap:6px;">
                 <input type="text" id="${idPrefix}InpTx" class="form-input" value="GPIO21" title="ESP32 TX (to LD2450 RX)" style="width:50%; box-sizing:border-box;" />
                 <input type="text" id="${idPrefix}InpRx" class="form-input" value="GPIO20" title="ESP32 RX (to LD2450 TX)" style="width:50%; box-sizing:border-box;" />
               </div>
+            </div>
+            <div id="${idPrefix}ModelNote" style="grid-column: 1 / -1; display:none; background:rgba(251,191,36,0.08); border:1px solid rgba(251,191,36,0.3); border-radius:8px; padding:8px 10px; font-size:0.76rem; line-height:1.4; color:var(--text-muted);">
+              <b>LD2420:</b> tracks one person by distance only. The map shows them on the sensor's centreline, and zones act as distance bands. Modules on firmware older than v1.5.3 use baud <code>256000</code> and the TX pin is OT2 instead of OT1.
             </div>
           </div>
 
@@ -1823,6 +1843,9 @@ packages:
 
     const inpName = shadowRoot.getElementById(`${idPrefix}InpName`);
     const selBoard = shadowRoot.getElementById(`${idPrefix}SelBoard`);
+    const selModel = shadowRoot.getElementById(`${idPrefix}SelModel`);
+    const lblPins = shadowRoot.getElementById(`${idPrefix}LblPins`);
+    const modelNote = shadowRoot.getElementById(`${idPrefix}ModelNote`);
     const inpTx = shadowRoot.getElementById(`${idPrefix}InpTx`);
     const inpRx = shadowRoot.getElementById(`${idPrefix}InpRx`);
     const txtYaml = shadowRoot.getElementById(`${idPrefix}TxtYaml`);
@@ -1836,12 +1859,24 @@ packages:
           inpName ? inpName.value : "Living Room Presence",
           selBoard ? selBoard.value : "esp32-c3-devkitm-1",
           inpTx ? inpTx.value : "GPIO21",
-          inpRx ? inpRx.value : "GPIO20"
+          inpRx ? inpRx.value : "GPIO20",
+          selModel ? selModel.value : "ld2450"
         );
       }
     };
 
-    updateYaml();
+    const updateModel = () => {
+      const model = selModel ? selModel.value : "ld2450";
+      const label = this.getModelInfo(model).label;
+      if (lblPins) lblPins.textContent = `${label} UART Pins (TX / RX)`;
+      if (inpTx) inpTx.title = `ESP32 TX (to ${label} RX)`;
+      if (inpRx) inpRx.title = `ESP32 RX (to ${label} TX)`;
+      if (modelNote) modelNote.style.display = model === "ld2420" ? "block" : "none";
+      updateYaml();
+    };
+
+    updateModel();
+    if (selModel) selModel.addEventListener("change", updateModel);
 
     if (inpName) inpName.addEventListener("input", updateYaml);
     if (selBoard) {
@@ -2125,7 +2160,7 @@ class RadarMapCard extends HTMLElement {
           <div style="font-size: 3rem; margin-bottom: 12px;">📡</div>
           <div style="font-size: 1.25rem; font-weight: 700; margin-bottom: 6px;">No Presence Sensors Found</div>
           <div style="font-size: 0.85rem; color: var(--text-muted); max-width: 420px; margin: 0 auto 20px; line-height: 1.5;">
-            No HLK-LD2450 radar sensors were detected in Home Assistant yet. Use our 1-minute setup wizard to configure and add your first sensor.
+            No HLK-LD2450 / LD2420 radar sensors were detected in Home Assistant yet. Use our 1-minute setup wizard to configure and add your first sensor.
           </div>
           <button class="btn-primary" id="btnMapEmptySetup">
             ⚡ Quick Setup Guide & YAML Generator
@@ -3531,7 +3566,7 @@ class RadarCalibrationCard extends HTMLElement {
           <div style="font-size: 3rem; margin-bottom: 12px;">📡</div>
           <div style="font-size: 1.25rem; font-weight: 700; margin-bottom: 6px;">No Presence Sensors Found</div>
           <div style="font-size: 0.85rem; color: var(--text-muted); max-width: 420px; margin: 0 auto 20px; line-height: 1.5;">
-            No HLK-LD2450 radar sensors were detected in Home Assistant yet. Use our 1-minute setup wizard to configure and add your first sensor.
+            No HLK-LD2450 / LD2420 radar sensors were detected in Home Assistant yet. Use our 1-minute setup wizard to configure and add your first sensor.
           </div>
           <button class="btn-primary" id="btnEmptySetupGuide">
             ⚡ Quick Setup Guide & YAML Generator
