@@ -16,6 +16,16 @@ substitutions:
   wifi_output_power: "20dB"
   radar_baud_rate: "115200"   # use "256000" for LD2420 firmware older than v1.5.3
 
+# Optional board-specific ESP-IDF options (merged into the package's esp32: block).
+# minimum_chip_revision "3.1" only boots on ESP32 rev3.1+ chips (check the
+# "ESP32 Chip" line in your boot log); remove it for older boards.
+esp32:
+  framework:
+    advanced:
+      flash_chip: generic
+      minimum_chip_revision: "3.1"
+      sram1_as_iram: true
+
 packages:
   radar_suite: github://letigre2389/esphome-radar-suite/esphome/ld2420_full.yaml@main
 
